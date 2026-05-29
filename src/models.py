@@ -85,6 +85,10 @@ class SEDModel(nn.Module):
 
 
 def bce_loss(pred_prob, target, eps: float = 1e-6):
-    """Clipwise output is already a probability -> stable BCE."""
-    p = pred_prob.clamp(eps, 1.0 - eps)
-    return nn.functional.binary_cross_entropy(p, target)
+    """Clipwise output is already a probability -> stable BCE.
+
+    Must be called OUTSIDE an autocast region (binary_cross_entropy on
+    probabilities is disallowed under autocast); we force fp32 here.
+    """
+    p = pred_prob.float().clamp(eps, 1.0 - eps)
+    return nn.functional.binary_cross_entropy(p, target.float())

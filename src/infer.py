@@ -58,7 +58,7 @@ def predict_files(models, file_paths, device, batch_files: int = 8):
         xt = torch.from_numpy(x).to(device)
         probs = None
         for m in models:
-            with torch.cuda.amp.autocast():
+            with torch.amp.autocast("cuda"):
                 p = m(xt).float().cpu().numpy()
             probs = p if probs is None else probs + p
         probs /= len(models)

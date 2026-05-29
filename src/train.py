@@ -105,7 +105,7 @@ def evaluate(model, loader, device):
     preds = []
     for wave, _ in loader:
         wave = wave.to(device, non_blocking=True)
-        with torch.cuda.amp.autocast():
+        with torch.amp.autocast("cuda"):
             p = model(wave)
         preds.append(p.float().cpu().numpy())
     return np.concatenate(preds, axis=0)
@@ -151,7 +151,7 @@ def main():
 
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=cfg["epochs"], eta_min=cfg["lr"] * 0.02)
-    scaler = torch.cuda.amp.GradScaler()
+    scaler = torch.amp.GradScaler("cuda")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -164,9 +164,10 @@ def main():
             wave = wave.to(device, non_blocking=True)
             target = target.to(device, non_blocking=True)
             wave, target = mixup(wave, target, cfg["mixup_alpha"])
-            with torch.cuda.amp.autocast():
+            with torch.amp.autocast("cuda"):
                 pred = model(wave)
-                loss = bce_loss(pred, target)
+            # BCE on probabilities is unsafe under autocast -> compute in fp32
+            loss = bce_loss(pred.float(), target)
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.step(opt)
