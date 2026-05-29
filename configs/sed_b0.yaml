@@ -1,0 +1,27 @@
+# SED CNN training config — tuned for 2xT4, ~2-3h/fold.
+seed: 42
+n_folds: 5
+
+# --- model ---
+backbone: tf_efficientnet_b0_ns   # swap to eca_nfnet_l0 for a 2nd, more diverse model
+n_fft: 2048
+hop_length: 512
+n_mels: 128
+f_min: 20
+f_max: 16000
+spec_aug: true
+
+# --- data ---
+min_rating: 0.0                   # keep all clips (0 = unrated); raise to 3.0 for cleaner-only
+secondary_weight: 0.3             # soft positive for secondary_labels
+soundscape_oversample: 12         # in-domain labeled windows are rare -> oversample
+pseudo_oversample: 4              # round-2 only; lower trust than gold labels
+
+# --- optim ---
+batch_size: 64                    # ~32/GPU on T4 with B0; lower if OOM
+steps_per_epoch: 600              # batches per epoch (WeightedRandomSampler)
+epochs: 18
+lr: 0.0008
+weight_decay: 0.0001
+mixup_alpha: 0.4
+num_workers: 4

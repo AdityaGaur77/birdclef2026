@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+weights*/
+*.pt
+*.csv
+!sample_submission.csv

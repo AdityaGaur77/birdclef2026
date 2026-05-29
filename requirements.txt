@@ -1,0 +1,10 @@
+# Already present on Kaggle GPU images; pin only what matters.
+torch>=2.1
+torchaudio>=2.1
+timm>=0.9.16
+soundfile
+librosa
+numpy
+pandas
+scikit-learn
+pyyaml
