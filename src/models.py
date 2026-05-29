@@ -62,8 +62,16 @@ class SEDModel(nn.Module):
         self.att_block = AttBlockV2(enc_dim, n_classes)
 
     def _logmel(self, wave):  # wave: (B, T)
-        x = self.to_db(self.melspec(wave))          # (B, n_mels, frames)
-        x = (x - x.mean(dim=(1, 2), keepdim=True)) / (x.std(dim=(1, 2), keepdim=True) + 1e-6)
+        # Feature extraction must run in fp32: mel / log / per-sample normalize
+        # are numerically unsafe under fp16 autocast (quiet crops -> tiny std ->
+        # NaN/Inf -> CUDA BCE assert). Force fp32 and scrub any non-finite values.
+        with torch.amp.autocast("cuda", enabled=False):
+            wave = wave.float()
+            x = self.to_db(self.melspec(wave))      # (B, n_mels, frames)
+            mean = x.mean(dim=(1, 2), keepdim=True)
+            std = x.std(dim=(1, 2), keepdim=True)
+            x = (x - mean) / (std + 1e-5)
+            x = torch.nan_to_num(x)
         return x
 
     def forward(self, wave):
